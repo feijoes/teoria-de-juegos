@@ -1,0 +1,1192 @@
+% Resumen de Teoría de Juegos (FCS-UdelaR, 2026), explicado desde cero.
+% Compilar con: pdflatex resumen.tex (dos veces, para el índice).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{tgpagella}
+\usepackage{tgheros}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage[margin=2.2cm, top=2.3cm, bottom=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage[table]{xcolor}
+\usepackage{array, tabularx, booktabs, multirow}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage{forest}
+\usepackage[most]{tcolorbox}
+\usepackage{xspace}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- colores
+\definecolor{jA}{HTML}{1F5FAD}      % jugador 1 (filas)
+\definecolor{jB}{HTML}{B8322A}      % jugador 2 (columnas)
+\definecolor{tinta}{HTML}{222222}
+\definecolor{gris}{HTML}{6B6B6B}
+\definecolor{regla}{HTML}{BBBBBB}
+\definecolor{eqfill}{HTML}{FFF0B3}  % celda de equilibrio
+\definecolor{cajaidea}{HTML}{EAF2FB}
+\definecolor{cajaej}{HTML}{F4F4F4}
+\definecolor{cajaparcial}{HTML}{EAF6EC}
+\definecolor{cajaojo}{HTML}{FDECEA}
+\definecolor{verde}{HTML}{2E7D32}
+\definecolor{naranja}{HTML}{C2620A}
+
+% ---------------------------------------------------------------- tipografía de títulos
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{tinta}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\bfseries\Large\color{tinta}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{0pt}{14pt}
+\titlespacing*{\subsection}{0pt}{18pt}{8pt}
+\titlespacing*{\subsubsection}{0pt}{12pt}{4pt}
+\newcommand{\seccion}[1]{\clearpage\section{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\sffamily\footnotesize\color{gris}Teoría de Juegos · Resumen desde cero}
+\fancyhead[R]{\sffamily\footnotesize\color{gris}\leftmark}
+\fancyfoot[C]{\sffamily\footnotesize\color{gris}\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=2pt, topsep=4pt}
+\renewcommand{\arraystretch}{1.25}
+
+% ---------------------------------------------------------------- jugadores y pagos
+% Los números del jugador 1 van en azul y los del jugador 2 en rojo.
+\newcommand{\ja}[1]{\textcolor{jA}{#1}}
+\newcommand{\jb}[1]{\textcolor{jB}{#1}}
+\newcommand{\Ja}{\ja{\textbf{J1}}\xspace}
+\newcommand{\Jb}{\jb{\textbf{J2}}\xspace}
+\newcommand{\p}[2]{$\ja{#1},\ \jb{#2}$}                                   % celda normal
+\newcommand{\pA}[2]{$\ja{\underline{#1}},\ \jb{#2}$}                      % mejor respuesta de J1
+\newcommand{\pB}[2]{$\ja{#1},\ \jb{\underline{#2}}$}                      % mejor respuesta de J2
+\newcommand{\pE}[2]{\cellcolor{eqfill}$\ja{\underline{#1}},\ \jb{\underline{#2}}$} % equilibrio de Nash
+\newcommand{\pX}[2]{\cellcolor{gris!18}$\textcolor{gris}{#1,\ #2}$}       % celda eliminada
+\newcommand{\fila}[1]{\ja{\textsf{#1}}}
+\newcommand{\col}[1]{\multicolumn{1}{c}{\jb{\textsf{#1}}}}
+\newcommand{\coltit}[2]{\multicolumn{#1}{c}{\jb{\textsf{\small #2}}}}
+\newcommand{\filtit}[1]{\multicolumn{1}{r}{\ja{\textsf{\small #1}}}}
+
+% ---------------------------------------------------------------- cajas
+\tcbset{base/.style={enhanced, boxrule=0pt, arc=3pt, left=10pt, right=10pt, top=6pt,
+  bottom=6pt, fonttitle=\sffamily\bfseries\small, coltitle=tinta, attach title to upper,
+  after title={\par\smallskip}}}
+\newtcolorbox{idea}[1][En simple]{base, colback=cajaidea, borderline west={3pt}{0pt}{jA}, title={#1}}
+\newtcolorbox{ejemplo}[1][Ejemplo]{base, breakable, colback=cajaej, borderline west={3pt}{0pt}{gris}, title={#1}}
+\newtcolorbox{parcial}[1][Cómo se escribe en el parcial]{base, colback=cajaparcial,
+  borderline west={3pt}{0pt}{verde}, title={#1}}
+\newtcolorbox{ojo}[1][Errores que te bajan puntos]{base, colback=cajaojo, borderline west={3pt}{0pt}{jB},
+  title={#1}}
+\newcommand{\guia}[1]{\textsf{\small\color{gris}[Guía, cap.~#1]}}
+
+% ---------------------------------------------------------------- árboles
+\forestset{
+  arbol/.style={for tree={grow=south, l sep=9mm, s sep=12mm, inner sep=1.5pt, font=\small,
+    edge={line width=0.7pt, color=gris}, parent anchor=south, child anchor=north}},
+  n1/.style={content=\ja{\textsf{\textbf{#1}}}},
+  n2/.style={content=\jb{\textsf{\textbf{#1}}}},
+  L/.style={edge label={node[midway, left, font=\footnotesize\sffamily, inner sep=1pt, xshift=-3pt, yshift=2pt]{#1}}},
+  R/.style={edge label={node[midway, right, font=\footnotesize\sffamily, inner sep=1pt, xshift=3pt, yshift=2pt]{#1}}},
+  elige/.style={edge={line width=2pt, color=verde}},
+}
+\newcommand{\hoja}[2]{$(\ja{#1},\jb{#2})$}
+
+\hypersetup{pdftitle={Teoría de Juegos: resumen desde cero}, pdfauthor={}}
+
+\begin{document}
+
+% =====================================================================
+%  PORTADA
+% =====================================================================
+\thispagestyle{empty}
+\vspace*{1cm}
+{\sffamily\color{gris}Teoría de Juegos · Facultad de Ciencias Sociales, UdelaR · 2026\par}
+\vspace{6mm}
+{\sffamily\bfseries\fontsize{34}{38}\selectfont Resumen de las clases,\\ explicado desde cero\par}
+\vspace{6mm}
+{\large Todo lo que se vio en el curso, en el orden del programa, con ejemplos simples y los ejemplos de las
+diapositivas. Pensado para alguien que no sabe nada de teoría de juegos y tiene que dar el parcial o el
+examen.\par}
+
+\vspace{10mm}
+{\sffamily\bfseries\large Cómo usar este resumen\par}
+\vspace{2mm}
+\begin{enumerate}
+  \item Leelo en orden: cada tema usa lo del anterior. Lo más importante de todo es la idea de
+        \emph{mejor respuesta} (sección~\ref{sec:mejorrespuesta}).
+  \item En cada tema hay cuatro tipos de cajas:
+        \begin{itemize}
+          \item \textsf{\textbf{En simple}}: la idea sin fórmulas.
+          \item \textsf{\textbf{Ejemplo}}: un caso resuelto paso a paso.
+          \item \textsf{\textbf{Cómo se escribe en el parcial}}: la respuesta como la piden las pautas.
+          \item \textsf{\textbf{Errores que te bajan puntos}}: lo que las pautas penalizan.
+        \end{itemize}
+  \item Cuando entiendas un tema, pasá a la guía \emph{Cómo resolver cada tipo de ejercicio}
+        (\texttt{guia.pdf}, en esta misma carpeta). Ahí está la receta aplicada a parciales reales. Las marcas
+        \guia{n} te dicen qué capítulo abrir.
+\end{enumerate}
+
+\vspace{4mm}
+{\sffamily\bfseries\large Colores de las matrices\par}
+\vspace{2mm}
+En todas las matrices los números del \ja{\textbf{jugador 1 (filas)}} van en \ja{azul} y los del
+\jb{\textbf{jugador 2 (columnas)}} en \jb{rojo}. Un número \underline{subrayado} es una mejor respuesta, y una
+celda \colorbox{eqfill}{amarilla} es un equilibrio de Nash.
+
+\clearpage
+{\sffamily\bfseries\large El curso en un cuadro\par}
+\vspace{2mm}
+El programa divide los juegos según dos preguntas: si se mueve \emph{a la vez} o \emph{por turnos}, y si todos
+saben todo sobre los demás o alguno tiene \emph{información privada}. Cada casillero tiene su propio concepto
+de equilibrio.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{>{\sffamily\small}r|>{\centering\arraybackslash}p{5.6cm}|>{\centering\arraybackslash}p{5.6cm}|}
+  \multicolumn{1}{r}{} & \multicolumn{1}{c}{\sffamily\small\textbf{Información completa}}
+    & \multicolumn{1}{c}{\sffamily\small\textbf{Información incompleta}}\\
+  \multicolumn{1}{r}{} & \multicolumn{1}{c}{\sffamily\scriptsize todos conocen los pagos de todos}
+    & \multicolumn{1}{c}{\sffamily\scriptsize alguno tiene un ``tipo'' que el otro no ve}\\ \cline{2-3}
+  \textbf{Estáticos} & \textbf{Equilibrio de Nash} (ENEP, ENEM) & \textbf{Equilibrio bayesiano de Nash} (EBN)\\
+  {\scriptsize se juega a la vez} & {\small Secciones \ref{sec:estaticos} y \ref{sec:mixtas} · Primer parcial}
+    & {\small Sección \ref{sec:ebn} · Segundo parcial}\\ \cline{2-3}
+  \textbf{Dinámicos} & \textbf{Equilibrio perfecto por subjuegos} (ENPS) & \textbf{Equilibrio bayesiano perfecto} (EBP)\\
+  {\scriptsize se juega por turnos} & {\small Sección \ref{sec:dinamicos} · Primer y segundo parcial}
+    & {\small Sección \ref{sec:senales} · Segundo parcial}\\ \cline{2-3}
+\end{tabular}
+\end{center}
+
+\vspace{8mm}
+{\sffamily\bfseries\large Cómo se aprueba\par}
+\vspace{2mm}
+Según el programa 2026 hay dos parciales presenciales, obligatorios y eliminatorios, y cada uno vale el 50\,\%
+de la nota.
+\begin{itemize}
+  \item Con \textbf{Bueno o más} (62,5\,\% o más) en los parciales, exonerás: no das examen.
+  \item Con al menos \textbf{Aceptable} (50\,\%) en cada parcial y 75\,\% de asistencia, das el examen
+        \textbf{reglamentado}, que tiene tres ejercicios.
+  \item Si no, das el examen \textbf{libre}, que tiene cuatro ejercicios.
+\end{itemize}
+La bibliografía obligatoria es Gibbons (capítulos 1 a 3) y Sánchez-Cuenca (capítulo 5). Están en
+\texttt{5 - Bibliografia y lecturas}.
+
+
+\clearpage
+\tableofcontents
+
+% =====================================================================
+%  1. LO BÁSICO
+% =====================================================================
+\seccion{Lo básico: qué es un juego}
+\label{sec:basico}
+
+\subsection{Situaciones estratégicas}
+La teoría de juegos estudia \emph{decisiones entre varias personas} (Gibbons). Lo que la distingue es que
+lo que te conviene hacer \textbf{depende de lo que hagan los otros}, y los otros piensan lo mismo de vos.
+
+\begin{idea}
+Elegir si llevar paraguas es una situación \emph{paramétrica}: la lluvia no reacciona a lo que hacés. Elegir
+cuánto cobrar cuando tenés un competidor es una situación \emph{estratégica}: si bajás el precio, el otro
+también puede bajarlo.
+\end{idea}
+
+Se usa en economía, ciencia política, relaciones internacionales y hasta en biología. En el curso los ejemplos
+son casi siempre políticos: partidos, gobierno y oposición, una agencia que controla a un político.
+
+\subsection{Los elementos de un juego}
+\begin{itemize}
+  \item \textbf{Jugadores}: quiénes deciden (\Ja, \Jb, o ``el partido'', ``la agencia'').
+  \item \textbf{Estrategias}: qué puede elegir cada uno.
+  \item \textbf{Pagos (utilidad)}: cuánto gana cada uno en cada resultado posible. Son números que ordenan
+        preferencias: \emph{más alto es mejor}. Muchas veces solo importa el orden (si 3 es mayor que 1), no
+        cuánto vale cada número.
+  \item \textbf{Información}: qué sabe cada uno cuando le toca elegir.
+\end{itemize}
+
+\textbf{Racionalidad.} Se supone que cada jugador busca su mayor pago, que sus preferencias son completas y
+transitivas, y que \emph{todos saben} que todos son racionales (es ``de dominio público'').
+
+\subsection{Tipos de juegos}
+\begin{itemize}
+  \item \textbf{Estáticos o dinámicos}: en los estáticos se elige a la vez, o sin ver lo que hizo el otro.
+        En los dinámicos se mueve por turnos.
+  \item \textbf{Información completa o incompleta}: es completa si todos conocen los pagos de todos. Es
+        incompleta si alguno tiene un dato privado, por ejemplo si es ``duro'' o ``blando''.
+  \item \textbf{Información perfecta o imperfecta}: es perfecta si cuando te toca mover ya viste todo lo que
+        se jugó antes.
+  \item También se distinguen los juegos de \textbf{suma cero} (lo que gana uno lo pierde el otro) de los de
+        suma variable, y los \textbf{cooperativos} de los no cooperativos. En el curso todos son no
+        cooperativos: nadie puede firmar un contrato que obligue al otro.
+\end{itemize}
+
+\subsection{La forma normal: la matriz}
+Un juego estático de dos jugadores se escribe como una tabla. Las filas son las estrategias de \Ja, las
+columnas las de \Jb, y cada celda tiene dos números: \textbf{primero el pago de \Ja, después el de \Jb}.
+
+\begin{center}
+\begin{tabular}{r|c|c|}
+  \filtit{} & \coltit{2}{J2}\\
+  \filtit{J1} & \col{l} & \col{r}\\ \cline{2-3}
+  \fila{U} & \p{-1}{3} & \p{2}{1}\\ \cline{2-3}
+  \fila{D} & \p{0}{2} & \p{3}{4}\\ \cline{2-3}
+\end{tabular}
+\qquad
+\begin{minipage}{8cm}\small
+Ejemplo de la clase 1. Si \Ja juega \fila{D} y \Jb juega \jb{\textsf{r}}, \Ja gana \ja{3} y \Jb gana \jb{4}.
+Si \Ja juega \fila{U} y \Jb juega \jb{\textsf{l}}, \Ja gana \ja{$-1$} y \Jb gana \jb{3}.
+\end{minipage}
+\end{center}
+
+\subsection{Mejor respuesta: la idea que se usa en todo el curso}
+\label{sec:mejorrespuesta}
+La \textbf{mejor respuesta} de un jugador a lo que hace el otro es la estrategia que le da más pago,
+\emph{suponiendo que el otro ya eligió}.
+
+\begin{ejemplo}[Ejemplo: mejores respuestas en la matriz de arriba]
+\textbf{\Ja (compara hacia abajo, en cada columna, los números azules):}
+\begin{itemize}
+  \item Si \Jb juega \jb{\textsf{l}}: \fila{U} da $-1$ y \fila{D} da 0. La mejor respuesta es \fila{D}.
+  \item Si \Jb juega \jb{\textsf{r}}: \fila{U} da 2 y \fila{D} da 3. La mejor respuesta es \fila{D}.
+\end{itemize}
+\textbf{\Jb (compara hacia el costado, en cada fila, los números rojos):}
+\begin{itemize}
+  \item Si \Ja juega \fila{U}: \jb{\textsf{l}} da 3 y \jb{\textsf{r}} da 1. La mejor respuesta es \jb{\textsf{l}}.
+  \item Si \Ja juega \fila{D}: \jb{\textsf{l}} da 2 y \jb{\textsf{r}} da 4. La mejor respuesta es \jb{\textsf{r}}.
+\end{itemize}
+\end{ejemplo}
+
+\begin{idea}[La regla de oro de las matrices]
+\Ja compara \textbf{filas} mirando solo el \textbf{primer número}, dentro de una misma columna. \Jb compara
+\textbf{columnas} mirando solo el \textbf{segundo número}, dentro de una misma fila. Casi todos los errores
+de los primeros ejercicios vienen de mezclar esto.
+\end{idea}
+
+% =====================================================================
+%  2. ESTÁTICOS CON INFORMACIÓN COMPLETA
+% =====================================================================
+\seccion{Juegos estáticos con información completa}
+\label{sec:estaticos}
+
+En el primer parcial, el ejercicio 1 casi siempre trae una matriz de $3\times3$ a $5\times5$ y pide, en este
+orden: dominación en la matriz original, reducir por EIEED, estrategias racionalizables y equilibrios de Nash
+en puras. \guia{1}
+
+\subsection{Dominación}
+\label{sec:dominacion}
+Una estrategia X \textbf{domina estrictamente} a otra Y si, \emph{contra cualquier cosa que haga el otro}, X
+paga más que Y:
+\[
+  u_1(X, s_2) > u_1(Y, s_2)\quad\text{para toda } s_2.
+\]
+X \textbf{domina débilmente} a Y si paga \emph{igual o más} siempre y \emph{más} en al menos un caso.
+
+\begin{idea}
+Una estrategia estrictamente dominada \emph{nunca} se juega: hay otra que es mejor pase lo que pase. No
+importa qué creas que va a hacer el otro.
+\end{idea}
+
+\begin{ejemplo}
+\begin{center}
+\begin{tabular}{r|c|c|c|}
+  \filtit{} & \coltit{3}{J2}\\
+  \filtit{J1} & \col{Iz} & \col{Ce} & \col{De}\\ \cline{2-4}
+  \fila{A} & \p{5}{2} & \p{4}{3} & \p{6}{1}\\ \cline{2-4}
+  \fila{M} & \p{3}{1} & \p{2}{1} & \p{4}{5}\\ \cline{2-4}
+  \fila{B} & \p{5}{4} & \p{7}{6} & \p{1}{0}\\ \cline{2-4}
+\end{tabular}
+\end{center}
+\textbf{\Ja.} Las filas, con solo los números azules, son A $=(5,4,6)$, M $=(3,2,4)$ y B $=(5,7,1)$.
+\begin{itemize}
+  \item A contra M: $5>3$, $4>2$, $6>4$. \textbf{A domina estrictamente a M.}
+  \item A contra B: $5=5$ pero $4<7$. No hay dominación.
+  \item B contra M: $5>3$, $7>2$ pero $1<4$. No hay dominación.
+\end{itemize}
+\textbf{\Jb.} Las columnas, con solo los números rojos, son Iz $=(2,1,4)$, Ce $=(3,1,6)$ y De $=(1,5,0)$.
+\begin{itemize}
+  \item Ce contra Iz: $3>2$, $1=1$, $6>4$. \textbf{Ce domina débilmente a Iz} (no es estricta por el empate).
+  \item Ce contra De y Iz contra De: cada una gana en unos casos y pierde en otros. No hay dominación.
+\end{itemize}
+\end{ejemplo}
+
+\begin{parcial}
+``A domina estrictamente a M: $5>3$, $4>2$, $6>4$. Ce domina débilmente a Iz: $3>2$, $1=1$, $6>4$ (empatan
+contra M). No hay otras dominaciones.'' Siempre se escribe el tipo de dominación \emph{y los números} que la
+prueban.
+\end{parcial}
+
+\subsection{Eliminación iterada de estrategias dominadas (EIEED)}
+\begin{enumerate}
+  \item Sacá las estrategias \textbf{estrictamente} dominadas. Se va la dominada, no la que domina. Las débiles
+        se mencionan, pero \textbf{no se eliminan}.
+  \item Volvé a comparar en la matriz que quedó: puede aparecer una dominación que antes no estaba.
+  \item Repetí hasta que no quede ninguna dominación estricta.
+\end{enumerate}
+
+\begin{ejemplo}[Ejemplo: la misma matriz]
+\textbf{Ronda 1.} Sale M (dominada por A). Ce sobre Iz es débil, así que queda.
+
+\textbf{Ronda 2.} Sin M, para \Jb las columnas son Iz $=(2,4)$, Ce $=(3,6)$ y De $=(1,0)$. Ahora Ce domina
+\emph{estrictamente} a Iz ($3>2$, $6>4$) y a De ($3>1$, $6>0$). Salen Iz y De.
+
+\textbf{Ronda 3.} Queda la columna Ce: A da 4 y B da 7. B domina a A, así que sale A.
+
+\begin{center}
+\begin{tabular}{r|c|c|c|}
+  \filtit{} & \col{Iz} & \col{Ce} & \col{De}\\ \cline{2-4}
+  \fila{A} & \pX{5}{2} & \pX{4}{3} & \pX{6}{1}\\ \cline{2-4}
+  \fila{M} & \pX{3}{1} & \pX{2}{1} & \pX{4}{5}\\ \cline{2-4}
+  \fila{B} & \pX{5}{4} & \pE{7}{6} & \pX{1}{0}\\ \cline{2-4}
+\end{tabular}
+\end{center}
+Queda una sola celda, (B, Ce) $=(7,6)$. Cuando pasa esto se dice que el juego es \emph{resoluble por
+dominancia} y esa celda es el equilibrio (en clase: \emph{equilibrio de estrategia dominante}, EED).
+\end{ejemplo}
+
+\begin{idea}[Por qué se puede eliminar en rondas]
+En la ronda 2, \Jb elimina Iz porque sabe que \Ja nunca va a jugar M. Eso exige que la racionalidad sea de
+dominio público: cada uno sabe que el otro es racional, sabe que el otro lo sabe, y así.
+\end{idea}
+
+La clase 2 muestra el límite del supuesto. En la matriz de abajo, R está dominada para \Jb ($9<10$, $5<6$) y,
+si la sacás, a \Ja le conviene U ($8>7$).
+\begin{center}
+\begin{tabular}{r|c|c|}
+  \filtit{} & \col{L} & \col{R}\\ \cline{2-3}
+  \fila{U} & \p{8}{10} & \p{-100}{9}\\ \cline{2-3}
+  \fila{D} & \p{7}{6} & \p{6}{5}\\ \cline{2-3}
+\end{tabular}
+\end{center}
+Pero si \Ja cree que hay un 2\,\% de chance de que \Jb se equivoque y juegue R, U le da
+$0{,}98\cdot8+0{,}02\cdot(-100)=5{,}84$ y D le da $0{,}98\cdot7+0{,}02\cdot6=6{,}98$. Con un riesgo tan grande,
+D es más prudente.
+
+\subsection{Estrategias racionalizables}
+Una estrategia es \textbf{racionalizable} si se puede justificar: existe \emph{algo} que el otro podría hacer
+contra lo cual es la mejor respuesta. La que nunca es mejor respuesta a nada se borra. Como en la EIEED, se
+borra por rondas.
+
+\textbf{Método.} En cada columna subrayá el mayor número azul y en cada fila el mayor número rojo. La estrategia
+que no tiene ningún subrayado nunca es mejor respuesta, así que se borra. Después volvés a subrayar.
+
+\begin{ejemplo}[Ejemplo de la clase 2]
+\begin{center}
+\begin{tabular}{r|c|c|}
+  \filtit{} & \col{s1} & \col{s2}\\ \cline{2-3}
+  \fila{S1} & \pA{10}{2} & \pB{0}{4}\\ \cline{2-3}
+  \fila{S2} & \p{0}{1} & \pE{10}{3}\\ \cline{2-3}
+  \fila{S3} & \pB{4}{8} & \p{4}{0}\\ \cline{2-3}
+\end{tabular}
+\end{center}
+S3 \emph{no está dominada}: S1 no la domina ($0<4$ contra s2) y S2 tampoco ($0<4$ contra s1). La EIEED no la
+saca. Pero:
+\begin{enumerate}
+  \item \textbf{S3 nunca es mejor respuesta}: contra s1 lo mejor es S1 (10) y contra s2 lo mejor es S2 (10).
+        Sale S3.
+  \item Sin S3, s1 ya no es mejor respuesta a nada: contra S1 da $2<4$ y contra S2 da $1<3$. Sale s1.
+  \item Contra s2, S2 da 10 y S1 da 0. Sale S1.
+\end{enumerate}
+\textbf{Racionalizables: \Ja $=\{$S2$\}$, \Jb $=\{$s2$\}$.}
+\end{ejemplo}
+
+\begin{parcial}
+Se responde \textbf{un conjunto por jugador}, no celdas: ``\Ja: \{S2\}. \Jb: \{s2\}.'' Hay que explicar por qué
+sale cada una: ``S3 no es mejor respuesta ni a s1 ni a s2''.
+\end{parcial}
+
+Las racionalizables nunca son más que lo que deja la EIEED, y muchas veces coinciden. Cuando no coinciden, el
+conjunto de racionalizables es más chico.
+
+\subsection{Equilibrio de Nash en estrategias puras (ENEP)}
+\label{sec:nash}
+Muchos juegos no se resuelven por dominación. Para esos se usa el \textbf{equilibrio de Nash}: una combinación
+de estrategias en la que \emph{cada una es mejor respuesta a la del otro}. Nadie gana cambiando solo.
+
+\begin{idea}
+Es un resultado estable. Si los jugadores llegan ahí, ninguno se arrepiente de lo que eligió, dado lo que hizo
+el otro. No quiere decir que sea bueno para los dos (ver el dilema del prisionero).
+\end{idea}
+
+\textbf{Método del subrayado.}
+\begin{enumerate}
+  \item En cada \textbf{columna}, subrayá el mayor número \ja{azul} (mejor respuesta de \Ja).
+  \item En cada \textbf{fila}, subrayá el mayor número \jb{rojo} (mejor respuesta de \Jb).
+  \item Las celdas con \textbf{los dos números subrayados} son los equilibrios de Nash.
+\end{enumerate}
+
+\begin{ejemplo}[Ejemplo de la clase 3 (Gibbons p.~10): sin dominación, pero con Nash]
+\begin{center}
+\begin{tabular}{r|c|c|c|}
+  \filtit{} & \col{I} & \col{C} & \col{D}\\ \cline{2-4}
+  \fila{A} & \pB{0}{4} & \pA{4}{0} & \p{5}{3}\\ \cline{2-4}
+  \fila{M} & \pA{4}{0} & \pB{0}{4} & \p{5}{3}\\ \cline{2-4}
+  \fila{B} & \p{3}{5} & \p{3}{5} & \pE{6}{6}\\ \cline{2-4}
+\end{tabular}
+\end{center}
+Ninguna estrategia domina a otra, así que la EIEED no saca nada. Igual, el subrayado encuentra un único
+equilibrio de Nash: \textbf{(B, D) con pagos $(6,6)$}. Contra D, \Ja prefiere B ($6>5$), y contra B, \Jb
+prefiere D ($6>5$).
+\end{ejemplo}
+
+Para recordar:
+\begin{itemize}
+  \item Puede haber \textbf{uno, varios o ningún} equilibrio en puras.
+  \item Una estrategia estrictamente dominada \textbf{nunca} forma parte de un equilibrio de Nash. Por eso
+        podés buscar Nash en la matriz reducida por la EIEED.
+  \item Si te piden ``justificar'' un ENEP, decí que cada estrategia es mejor respuesta a la otra, con los
+        números.
+\end{itemize}
+
+\begin{parcial}
+``(B, D) es ENEP: B es mejor respuesta de \Ja a D ($6>5$) y D es mejor respuesta de \Jb a B ($6>5$). Ninguno
+gana desviándose solo.''
+\end{parcial}
+
+\subsection{Los juegos clásicos}
+En las clases 2 a 4 se ven cuatro juegos de $2\times2$ que sirven de modelo para muchas situaciones reales.
+Conviene reconocerlos, porque el parcial a veces pide decir ``qué juego es'' una situación.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}cp{6.4cm}@{}}
+\toprule
+\textsf{\textbf{Juego}} & \textsf{\textbf{Matriz}} & \textsf{\textbf{Qué muestra}}\\ \midrule
+\textbf{Dilema del prisionero}\newline {\footnotesize C = callarse,\newline F = confesar}
+ & \begin{tabular}{r|c|c|} \filtit{} & \col{C} & \col{F}\\ \cline{2-3}
+     \fila{C} & \p{-1}{-1} & \pB{-9}{0}\\ \cline{2-3}
+     \fila{F} & \pA{0}{-9} & \pE{-6}{-6}\\ \cline{2-3} \end{tabular}
+ & Confesar es estrictamente dominante para los dos. El único equilibrio, (F,~F), es peor para ambos que
+   (C,~C). Lo individualmente racional es colectivamente irracional: tragedia de los comunes, acción
+   colectiva.\\ \midrule
+\textbf{Caza del ciervo}\newline (juego de la seguridad)
+ & \begin{tabular}{r|c|c|} \filtit{} & \col{C} & \col{D}\\ \cline{2-3}
+     \fila{C} & \pE{3}{3} & \p{0}{2}\\ \cline{2-3}
+     \fila{D} & \p{2}{0} & \pE{1}{1}\\ \cline{2-3} \end{tabular}
+ & Dos equilibrios. Cooperar conviene \emph{si confiás} en que el otro coopera. El resultado depende de la
+   confianza.\\ \midrule
+\textbf{Gallina}\newline (chicken)
+ & \begin{tabular}{r|c|c|} \filtit{} & \col{C} & \col{D}\\ \cline{2-3}
+     \fila{C} & \p{2}{2} & \pE{1}{3}\\ \cline{2-3}
+     \fila{D} & \pE{3}{1} & \p{0}{0}\\ \cline{2-3} \end{tabular}
+ & Dos equilibrios asimétricos: uno cede y el otro no. Lo peor es que ninguno ceda. Gana quien logra un
+   compromiso creíble (Ulises atado al mástil).\\ \midrule
+\textbf{Batalla de los sexos}\newline {\footnotesize O = ópera, B = boxeo}
+ & \begin{tabular}{r|c|c|} \filtit{} & \col{O} & \col{B}\\ \cline{2-3}
+     \fila{O} & \pE{2}{1} & \p{0}{0}\\ \cline{2-3}
+     \fila{B} & \p{0}{0} & \pE{1}{2}\\ \cline{2-3} \end{tabular}
+ & Los dos quieren coordinar, pero cada uno prefiere un equilibrio distinto: conflicto distributivo. Nada
+   dentro del juego elige uno.\\ \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Aplicaciones vistas en clase.}
+\begin{itemize}
+  \item \textbf{Duopolio de Cournot discreto} (clase 5): dos empresas eligen producir 50, 33 o 25. El único
+        equilibrio es (33, 33) con $(111,111)$, aunque con (25, 25) ganarían 125 cada una. Tiene la estructura
+        de un dilema del prisionero.
+  \item \textbf{Entrada estratégica de candidatos} (clase 4): si entran los dos candidatos de izquierda,
+        $(-10,-10)$; si no entra ninguno, $(-5,-5)$. Los equilibrios son que entre uno solo: es un juego de
+        coordinación con forma de gallina.
+  \item \textbf{Unidad partidaria} (Leiras 2007, clase 4): para el Ganador, no compensar es dominante. El
+        Perdedor colabora si valora la unidad ($u$) más que lo que le cuesta colaborar ($y$): el equilibrio
+        es (No compensar, Colaborar) si $y<u$, y (No compensar, No colaborar) si $y>u$.
+  \item \textbf{El regreso de Bordaberry} (clase 2): un ejemplo de cómo pasar una noticia política a una
+        matriz. Lo que se evalúa es justificar los pagos con la historia. \guia{10}
+\end{itemize}
+
+\subsection{Otros conceptos de las clases 4 y 5}
+\begin{itemize}
+  \item \textbf{Equilibrio correlacionado}: una señal pública (una moneda) les dice a los dos qué jugar. En la
+        batalla de los sexos, ``cara, los dos a la ópera; ceca, los dos al boxeo''. Nadie quiere desviarse de
+        la recomendación.
+  \item \textbf{Cheap talk} (hablar sin costo): si los intereses coinciden, anunciar ``voy a X'' es creíble y
+        ayuda a coordinar (punto focal de Schelling). Si hay conflicto, como en la batalla de los sexos, el
+        anuncio no es necesariamente creíble.
+  \item \textbf{Mano temblorosa} (trembling hand): suponé que cada jugador se equivoca con una probabilidad
+        muy chica $\epsilon$. Los equilibrios que sobreviven a esos errores son más robustos.
+\end{itemize}
+
+% =====================================================================
+%  3. ESTRATEGIAS MIXTAS
+% =====================================================================
+\seccion{Estrategias mixtas}
+\label{sec:mixtas}
+
+En el primer parcial, el ejercicio 2 casi siempre es una matriz de $2\times2$ con una historia de control
+(agencia y político, regulador y empresa). Piden los equilibrios en puras y en mixtas, y a veces qué pasa si
+cambia un pago. \guia{2}
+
+\subsection{La idea}
+Una \textbf{estrategia mixta} es elegir \emph{al azar, con probabilidades}: ``juego No mentir con probabilidad
+$p$ y Mentir con probabilidad $1-p$''. Una estrategia pura es el caso $p=1$ o $p=0$.
+
+\begin{idea}
+Sirve cuando ser predecible te perjudica. En un penal, si el pateador siempre tira a la derecha, el arquero
+se tira siempre a la derecha. Hay juegos sin ningún equilibrio en puras, porque las mejores respuestas dan
+vueltas en círculo. Nash demostró que, permitiendo mixtas, \textbf{todo juego finito tiene al menos un
+equilibrio}.
+\end{idea}
+
+\subsection{El principio de indiferencia}
+Si un jugador mezcla dos estrategias, tienen que darle \textbf{el mismo pago esperado}. Si una le diera más,
+la jugaría siempre. Por eso:
+
+\begin{center}
+\fcolorbox{verde}{cajaparcial}{\parbox{0.85\linewidth}{\centering\sffamily
+La probabilidad de un jugador se calcula con los pagos \textbf{del otro}:\\
+se elige para dejar al otro indiferente.}}
+\end{center}
+
+\begin{ejemplo}[Ejemplo: agencia y político]
+$p$ es la probabilidad de que el político \textbf{no mienta} y $q$ la de que la agencia \textbf{controle}.
+\begin{center}
+\begin{tabular}{r|c|c|}
+  \filtit{} & \coltit{2}{Agencia}\\
+  \filtit{Político} & \col{Controlar ($q$)} & \col{No controlar ($1-q$)}\\ \cline{2-3}
+  \fila{No mentir ($p$)} & \pA{2}{1} & \pB{2}{3}\\ \cline{2-3}
+  \fila{Mentir ($1-p$)} & \pB{0}{4} & \pA{5}{0}\\ \cline{2-3}
+\end{tabular}
+\end{center}
+\textbf{Paso 1: no hay ENEP.} Ninguna celda tiene los dos subrayados. Si el político no miente, a la agencia
+no le conviene controlar; si no controla, al político le conviene mentir; si miente, conviene controlar; si
+controla, conviene no mentir. Es un círculo.
+
+\textbf{Paso 2: $p$ deja indiferente a la agencia} (números rojos):
+\[
+  \underbrace{1\cdot p + 4(1-p)}_{\text{Controlar}} \;=\; \underbrace{3\cdot p + 0\cdot(1-p)}_{\text{No controlar}}
+  \;\Longrightarrow\; 4-3p = 3p \;\Longrightarrow\; p=\tfrac23.
+\]
+\textbf{Paso 3: $q$ deja indiferente al político} (números azules):
+\[
+  \underbrace{2q + 2(1-q)}_{\text{No mentir}} \;=\; \underbrace{0\cdot q + 5(1-q)}_{\text{Mentir}}
+  \;\Longrightarrow\; 2 = 5-5q \;\Longrightarrow\; q=\tfrac35.
+\]
+\textbf{ENEM:} el político no miente con $\tfrac23$ (miente con $\tfrac13$); la agencia controla con
+$\tfrac35$ (no controla con $\tfrac25$).
+\end{ejemplo}
+
+\begin{ojo}[La pregunta trampa que toman]
+``Si el castigo al político que miente y lo agarran sube (su pago baja de 0 a $-8$), ¿miente menos?''. La
+intuición dice que sí, \textbf{pero no}. $p$ se calcula con los pagos de la agencia, y esos no cambiaron: $p$
+sigue siendo $\tfrac23$. Lo que cambia es $q$. Ahora Mentir vale $-8q+5(1-q)=5-13q$, e igualando con 2 queda
+$q=\tfrac{3}{13}$. La agencia \emph{controla menos}, porque con un castigo más duro alcanza con menos control
+para que el político siga indiferente. (Es el ejercicio 2.3 del primer parcial 2026).
+\end{ojo}
+
+\begin{ejemplo}[Otros dos ejemplos de la clase 5]
+\textbf{Pares o nones} (Sánchez-Cuenca). Es un juego simétrico de suma cero: $p=q=\tfrac12$.
+
+\textbf{Batalla de los sexos} (ver la tabla de juegos clásicos). Llamá $p$ a la probabilidad de que \Ja vaya
+a la ópera y $q$ a la de \Jb.
+\begin{itemize}
+  \item \Ja indiferente: ópera da $2q$ y boxeo da $1-q$. Igualando, $q=\tfrac13$.
+  \item \Jb indiferente: ópera da $p$ y boxeo da $2(1-p)$. Igualando, $p=\tfrac23$.
+\end{itemize}
+Además de los dos ENEP, hay un ENEM: \Ja va a la ópera con $\tfrac23$ y \Jb con $\tfrac13$.
+\end{ejemplo}
+
+\begin{ojo}
+\begin{itemize}
+  \item Calcular $p$ con los pagos del mismo jugador. Es al revés: $p$ sale de los pagos del otro.
+  \item Olvidarse de decir primero si hay o no ENEP. Piden ``equilibrios en puras \emph{y} mixtas''.
+  \item Escribir solo ``$p=\tfrac23$''. El ENEM se escribe completo: qué hace cada jugador y con qué
+        probabilidad.
+\end{itemize}
+\end{ojo}
+
+% =====================================================================
+%  4. DINÁMICOS CON INFORMACIÓN COMPLETA
+% =====================================================================
+\seccion{Juegos dinámicos con información completa}
+\label{sec:dinamicos}
+
+Ahora los jugadores mueven \textbf{por turnos} y el que mueve después \emph{ve} lo que hizo el anterior. Se
+toma en el ejercicio 3 del primer parcial y en el ejercicio 1 del segundo. \guia{3, 4 y 5}
+
+\subsection{La forma extensiva: el árbol}
+El juego se dibuja como un árbol. Cada \textbf{nodo} es un momento en que alguien decide; cada \textbf{rama},
+una acción; cada \textbf{hoja} (el final), un resultado con sus pagos.
+
+\begin{ejemplo}[El juego de Selten (Sánchez-Cuenca p.~68)]
+\begin{minipage}{0.42\linewidth}
+\centering
+\begin{forest} arbol
+[, n1=J1
+  [\hoja{1}{1}, L=I]
+  [, n2=J2, R=D, elige
+    [\hoja{-1}{-1}, L=i]
+    [\hoja{2}{0}, R=d, elige]]]
+\end{forest}
+\end{minipage}%
+\hfill
+\begin{minipage}{0.55\linewidth}
+\Ja elige I o D. Si elige I, el juego termina con $(1,1)$. Si elige D, \Jb elige i o d. Los pagos van en el
+orden (\Ja, \Jb).
+\end{minipage}
+\end{ejemplo}
+
+\subsection{Inducción hacia atrás (retroinducción)}
+Se resuelve \textbf{desde el final hacia el principio}:
+\begin{enumerate}
+  \item En cada nodo del último jugador, marcá la rama que le da más pago, mirando solo su número.
+  \item Subí un nivel. El jugador anterior compara \emph{solo las hojas marcadas}, porque ya sabe qué va a
+        hacer el último.
+  \item Seguí hasta la raíz. El \textbf{resultado} es el camino que se recorre.
+\end{enumerate}
+
+\begin{ejemplo}[Ejemplo: Selten]
+Si llega a mover, \Jb elige d ($0>-1$). Sabiéndolo, \Ja compara I, que le da 1, con D, que le da 2 (porque
+\Jb va a jugar d). Como $2>1$, \Ja juega D.
+\textbf{Resultado por retroinducción: (D, d), con pagos $(2,0)$.} Son las ramas verdes del árbol.
+\end{ejemplo}
+
+\begin{ojo}
+\begin{itemize}
+  \item Que el primero elija mirando la mejor hoja para él, en lugar de la que el segundo va a elegir de
+        verdad.
+  \item Dar vuelta los pagos al pasar de una matriz a un árbol. Si mueve primero el jugador columna, sus pagos
+        van adelante: aclaralo debajo del árbol.
+  \item No fundamentar. En cada nodo escribí la comparación: ``tras D, \Jb juega d porque $0>-1$''.
+\end{itemize}
+\end{ojo}
+
+\subsection{Estrategias en un juego dinámico}
+En un juego dinámico, una \textbf{estrategia es un plan completo}: dice qué hacer en \emph{cada} nodo en que
+al jugador le podría tocar mover, aunque en la partida real no se llegue a ese nodo.
+
+\begin{idea}
+Si \Jb mueve en dos nodos distintos y en cada uno tiene dos acciones, tiene $2\times2=4$ estrategias, no 2.
+Con dos nodos y tres acciones son $3\times3=9$. Para contar las estrategias, multiplicá las acciones de cada
+nodo.
+\end{idea}
+
+\subsection{De árbol a matriz, y las amenazas vacías}
+Un árbol se puede pasar a una matriz (forma normal) usando las estrategias como filas y columnas. Pero la
+matriz \emph{pierde el orden de las jugadas}, y por eso a veces tiene más equilibrios de Nash que la
+retroinducción.
+
+\begin{ejemplo}[Ejemplo: Selten en forma normal]
+\begin{minipage}{0.4\linewidth}
+\centering
+\begin{tabular}{r|c|c|}
+  \filtit{} & \col{i} & \col{d}\\ \cline{2-3}
+  \fila{I} & \pE{1}{1} & \pB{1}{1}\\ \cline{2-3}
+  \fila{D} & \p{-1}{-1} & \pE{2}{0}\\ \cline{2-3}
+\end{tabular}
+\end{minipage}%
+\hfill
+\begin{minipage}{0.57\linewidth}
+Hay dos ENEP: (I, i) y (D, d). La retroinducción solo da (D, d).
+
+(I, i) se sostiene en una \textbf{amenaza vacía}: \Jb ``amenaza'' con jugar i si \Ja juega D. Pero si
+llegara ese momento, \Jb ganaría $-1$ con i y 0 con d: no la cumpliría. La amenaza no es creíble.
+\end{minipage}
+\end{ejemplo}
+
+\begin{ejemplo}[Un ejemplo de examen (julio 2023): Partido Nacional y Cabildo Abierto]
+\begin{minipage}{0.45\linewidth}
+\centering
+\begin{forest} arbol, for tree={s sep=7mm}
+[, n1=PN, s sep=18mm
+  [, n2=CA, L=LP, elige
+    [\hoja{1}{0}, L=L]
+    [\hoja{3}{1}, R=C, elige]]
+  [, n2=CA, R=LN
+    [\hoja{0}{0}, L=L]
+    [\hoja{2}{2}, R=C, elige]]]
+\end{forest}
+
+{\footnotesize LP: lema propio de PN. LN: lema neutro.\\ L: CA va con lema propio. C: presenta candidato dentro del lema.}
+\end{minipage}%
+\hfill
+\begin{minipage}{0.52\linewidth}
+\textbf{Retroinducción.} CA presenta candidato en los dos nodos ($1>0$ y $2>0$). Sabiéndolo, PN va con lema
+propio ($3>2$). Resultado: (Lema propio, C) $=(3,1)$.
+
+\textbf{Estrategias.} PN tiene 2: LP y LN. CA tiene 4 porque mueve en dos nodos: CC, CL, LC, LL (la primera
+letra es lo que hace tras LP y la segunda, tras LN).
+\end{minipage}
+
+\medskip
+\begin{center}
+\begin{tabular}{r|c|c|c|c|}
+  \filtit{} & \col{CC} & \col{CL} & \col{LC} & \col{LL}\\ \cline{2-5}
+  \fila{LP} & \pE{3}{1} & \pE{3}{1} & \p{1}{0} & \pA{1}{0}\\ \cline{2-5}
+  \fila{LN} & \pB{2}{2} & \p{0}{0} & \pE{2}{2} & \p{0}{0}\\ \cline{2-5}
+\end{tabular}
+\end{center}
+Hay tres ENEP: (LP, CC), (LP, CL) y (LN, LC). Solo \textbf{(LP, CC)} es perfecto por subjuegos.
+\begin{itemize}
+  \item En (LP, CL), CA haría L tras LN, aunque ahí gana $0<2$.
+  \item En (LN, LC), CA amenaza con ir con lema propio si PN va con lema propio. Ahí ganaría $0<1$, así que la
+        amenaza es vacía. Es la amenaza que lleva a PN a aceptar el lema neutro.
+\end{itemize}
+\end{ejemplo}
+
+\begin{ojo}
+\begin{itemize}
+  \item Darle al segundo tantas estrategias como acciones. Tiene una acción por \emph{cada} nodo.
+  \item Decir que un ENEP con amenaza vacía ``no es equilibrio de Nash''. Sí es de Nash; lo que no es, es
+        \emph{perfecto por subjuegos}.
+  \item Explicar la amenaza sin decir cuánto ganaría el que amenaza si la cumpliera.
+\end{itemize}
+\end{ojo}
+
+\subsection{Información imperfecta, subjuegos y ENPS}
+\textbf{Conjunto de información.} Son los nodos que un jugador \emph{no puede distinguir} cuando le toca mover.
+Se dibujan unidos por una \textbf{línea punteada}, y en todos ellos el jugador tiene que tener las mismas
+acciones (si no, sabría dónde está).
+
+\begin{idea}
+Un juego simultáneo es lo mismo que uno por turnos en el que el segundo \emph{no ve} lo que hizo el primero. El
+dilema del prisionero se puede dibujar como un árbol con una línea punteada entre los dos nodos del preso 2.
+\end{idea}
+
+\textbf{Subjuego.} Es un pedazo del árbol que:
+\begin{enumerate}[label=(\alph*)]
+  \item empieza en un nodo que es por sí solo un conjunto de información (no está unido a otro por la línea
+        punteada);
+  \item incluye todo lo que viene después de ese nodo;
+  \item no corta ningún conjunto de información.
+\end{enumerate}
+El juego entero también cuenta como subjuego. A los demás se les dice ``subjuegos propios''.
+
+\textbf{Equilibrio de Nash perfecto por subjuegos (ENPS o EPS).} Es un perfil de estrategias que es
+equilibrio de Nash en el juego completo \emph{y en cada subjuego}, también en los que no se alcanzan. Elimina
+los equilibrios que se apoyan en amenazas vacías. Con información perfecta coincide con la retroinducción, y
+además sirve cuando hay líneas punteadas.
+
+\begin{ojo}
+\begin{itemize}
+  \item Empezar un subjuego en un nodo unido a otro por la línea punteada.
+  \item No aclarar si contás el juego completo. Decí ``subjuegos propios'' cuando lo excluís.
+  \item Confundir \textbf{resultado} (el camino que se juega) con \textbf{equilibrio} (el plan completo de
+        cada uno, incluidos los nodos a los que no se llega).
+\end{itemize}
+\end{ojo}
+
+\subsection{Stackelberg: la ventaja de mover primero}
+Es el duopolio de Cournot, pero con la empresa 1 eligiendo cantidad \emph{antes} que la 2. El precio es
+$P=a-(q_1+q_2)$ y producir cuesta $c$ por unidad.
+\begin{itemize}
+  \item \textbf{Paso 2 (la seguidora).} La empresa 2 ve $q_1$ y maximiza
+        $\pi_2=(a-q_1-q_2-c)\,q_2$. Derivando e igualando a cero, $R_2(q_1)=\tfrac12(a-c-q_1)$.
+  \item \textbf{Paso 1 (la líder).} La empresa 1 sabe que la 2 va a usar esa regla y la reemplaza en su
+        ganancia: $\pi_1=\tfrac12(a-c-q_1)\,q_1$. El máximo da $q_1=\tfrac{a-c}{2}$, y entonces
+        $q_2=\tfrac{a-c}{4}$.
+\end{itemize}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{Cantidad} & \textbf{Ganancia} & \\ \midrule
+Cournot (a la vez), cada una & $\frac{a-c}{3}$ & $\frac{(a-c)^2}{9}$ & \\
+Stackelberg, líder & $\frac{a-c}{2}$ & $\frac{(a-c)^2}{8}$ & la que más gana\\
+Stackelberg, seguidora & $\frac{a-c}{4}$ & $\frac{(a-c)^2}{16}$ & la que menos gana\\ \bottomrule
+\end{tabular}
+\end{center}
+Hay una ventaja de mover primero. Además, la seguidora gana más en Cournot que en Stackelberg: \emph{prefiere
+no saber} lo que hizo la líder (diapositivas de información imperfecta). Según la guía, Cournot y Stackelberg
+no se tomaron en ninguna prueba de 2022 a 2026. \guia{11}
+
+\subsection{Ultimátum y ciempiés}
+\begin{itemize}
+  \item \textbf{Ultimátum con 3 monedas.} \Ja propone quedarse con 1 o con 2, y \Jb acepta o rechaza (si
+        rechaza, los dos ganan 0). Por retroinducción, \Jb acepta cualquier reparto (algo es mejor que nada),
+        así que \Ja se queda con 2: $(2,1)$.
+  \item \textbf{Ciempiés.} La retroinducción predice que se abandona en la primera jugada, aunque seguir les
+        daría mucho más a los dos. En los experimentos la gente no abandona enseguida: es un debate abierto
+        sobre los límites de la teoría.
+\end{itemize}
+
+\subsection{Juegos repetidos}
+\label{sec:repetidos}
+Un juego repetido es un \textbf{juego de etapa} que se juega varias veces. Antes de cada etapa se ve lo que pasó
+en las anteriores, y el pago total es la suma de las etapas. La pregunta es si las promesas y las amenazas
+sobre el futuro cambian lo que se hace hoy. \guia{6}
+
+\textbf{Repetido un número finito de veces, con un solo Nash por etapa} (el dilema del prisionero). En la
+última etapa se juega el único Nash, confesar. Como eso no depende de lo anterior, en la penúltima tampoco hay
+nada que premiar o castigar, y se vuelve a confesar. Así hasta la primera etapa:
+\textbf{se confiesa siempre}. La promesa de cooperar mañana no es creíble.
+
+\textbf{Repetido dos veces, con dos Nash por etapa.} Acá sí puede haber cooperación. El Nash que se juega en la
+segunda etapa sirve de \emph{premio} o de \emph{castigo} por lo que pasó en la primera. Para mostrar que un
+perfil es ENPS:
+\begin{enumerate}
+  \item En cada subjuego de la segunda etapa se tiene que jugar un Nash del juego de etapa.
+  \item Sumá a cada celda de la primera etapa lo que el perfil manda cobrar en la segunda después de esa celda.
+  \item Comprobá que lo que el perfil manda jugar en la primera etapa sea Nash de esa matriz sumada.
+\end{enumerate}
+Ojo con contar: después de cada resultado de la primera etapa hay \emph{una copia} de la segunda. Con dos
+acciones por jugador son 4 copias y cada jugador tiene $2\times2^4=32$ estrategias.
+
+\textbf{Repetido infinitas veces: la estrategia gatillo.} Sin una última etapa no se puede razonar desde el
+final. La \textbf{estrategia gatillo} es no confesar mientras nadie haya confesado y, si alguien confesó,
+confesar para siempre. Los pagos futuros se descuentan con un factor $\delta$ entre 0 y 1 (cuanto más cerca de
+1, más paciente es el jugador). Con la matriz del dilema de la clase, si el otro juega gatillo:
+\[
+  \underbrace{-1-\delta-\delta^2-\dots}_{\text{seguir sin confesar}} = -\frac{1}{1-\delta}
+  \qquad\text{contra}\qquad
+  \underbrace{0-6\delta-6\delta^2-\dots}_{\text{confesar hoy}} = -\frac{6\delta}{1-\delta}.
+\]
+Cooperar conviene si $-\frac{1}{1-\delta}\ge-\frac{6\delta}{1-\delta}$, o sea si $\delta\ge\frac16$. Con
+jugadores suficientemente pacientes, la cooperación es un ENPS.
+
+% =====================================================================
+%  5. INFORMACIÓN INCOMPLETA
+% =====================================================================
+\seccion{Juegos con información incompleta}
+\label{sec:incompleta}
+
+\subsection{Tipos, naturaleza y la transformación de Harsanyi}
+Con información incompleta, un jugador no sabe algo del otro: si el grupo es ``pragmático'' o
+``ideológico'', si el instalado es ``racional'' o ``loco''. A cada versión se le dice \textbf{tipo}.
+
+\begin{idea}[El truco de Harsanyi]
+Se agrega un jugador más, la \textbf{Naturaleza} (el azar), que mueve primero y elige el tipo con
+probabilidades conocidas por todos. Cada jugador sabe su propio tipo, pero no el del otro. Así, un juego con
+información incompleta se convierte en uno con información imperfecta, que ya sabemos analizar.
+\end{idea}
+
+\textbf{Utilidad esperada.} Como no sabés con qué tipo jugás, promediás los pagos ponderando por la
+probabilidad. Si cara te dan \$100 y ceca \$0, esperás ganar $0{,}5\cdot100+0{,}5\cdot0=\$50$.
+
+\subsection{Regla de Bayes}
+\label{sec:bayes}
+Sirve para \textbf{actualizar lo que creés después de ver algo}. \guia{7}
+
+\begin{ejemplo}[Ejemplo del examen de febrero 2022]
+Un votante cree que el 80\,\% de los políticos es honesto. Un honesto nunca roba y un deshonesto roba con
+probabilidad 0,6. ¿Qué probabilidad hay de que el político sea honesto si se observa que robó? ¿Y si no robó?
+
+\textbf{Pensalo con 100 políticos:} 80 son honestos y ninguno roba. 20 son deshonestos: 12 roban y 8 no.
+\begin{itemize}
+  \item Robaron 12, todos deshonestos: $\Pr(\text{honesto}\mid\text{roba})=\frac{0}{12}=0$.
+  \item No robaron $80+8=88$, de los cuales 80 son honestos:
+        $\Pr(\text{honesto}\mid\text{no roba})=\frac{80}{88}=\frac{10}{11}\approx0{,}91$.
+\end{itemize}
+\textbf{Con la fórmula}, que es lo que pide la pauta:
+\begin{align*}
+  \Pr(H\mid \text{no roba})&=\frac{\Pr(\text{no roba}\mid H)\Pr(H)}
+  {\Pr(\text{no roba}\mid H)\Pr(H)+\Pr(\text{no roba}\mid D)\Pr(D)}\\[4pt]
+  &=\frac{1\cdot0{,}8}{1\cdot0{,}8+0{,}4\cdot0{,}2}=\frac{0{,}8}{0{,}88}\approx0{,}91.
+\end{align*}
+\end{ejemplo}
+
+\begin{ojo}
+\begin{itemize}
+  \item Confundir $\Pr(\text{roba}\mid D)=0{,}6$, que es dato, con $\Pr(D\mid\text{roba})$, que es lo que
+        piden.
+  \item Dar el número sin escribir la fórmula.
+\end{itemize}
+\end{ojo}
+
+\subsection{Juegos bayesianos estáticos: equilibrio bayesiano de Nash (EBN)}
+\label{sec:ebn}
+Se juega a la vez, pero un jugador tiene tipos. En el segundo parcial suele ser el ejercicio 2: dos matrices,
+una por tipo, con la probabilidad de cada una. \guia{8}
+
+\textbf{Las claves:}
+\begin{enumerate}
+  \item \textbf{Una estrategia del que tiene tipos dice qué hace cada tipo.} Con dos tipos y dos acciones,
+        tiene 4 estrategias: por ejemplo BT es ``B si es del tipo 1, T si es del tipo 2''.
+  \item Para cada celda calculás el \textbf{pago esperado}: cada tipo juega su letra en su matriz, y se pondera
+        por la probabilidad de cada tipo.
+  \item Con esos pagos armás una matriz común y buscás Nash con el subrayado. Eso es el EBN.
+\end{enumerate}
+
+\begin{ejemplo}[Ejemplo de la clase: Bachata o Trap con información incompleta]
+\Ja prefiere bachata (B) y quiere salir con \Jb. \Jb puede ser de dos tipos, con probabilidad $\tfrac12$ cada
+uno: \emph{quiere} encontrarse con \Ja, o \emph{no quiere}.
+
+\begin{center}
+\begin{minipage}{0.45\linewidth}\centering
+{\small Tipo ``quiere'' ($\tfrac12$)}\\[2pt]
+\begin{tabular}{r|c|c|}
+  \filtit{} & \col{B} & \col{T}\\ \cline{2-3}
+  \fila{B} & \p{2}{1} & \p{0}{0}\\ \cline{2-3}
+  \fila{T} & \p{0}{0} & \p{1}{2}\\ \cline{2-3}
+\end{tabular}
+\end{minipage}%
+\begin{minipage}{0.45\linewidth}\centering
+{\small Tipo ``no quiere'' ($\tfrac12$)}\\[2pt]
+\begin{tabular}{r|c|c|}
+  \filtit{} & \col{B} & \col{T}\\ \cline{2-3}
+  \fila{B} & \p{2}{0} & \p{0}{2}\\ \cline{2-3}
+  \fila{T} & \p{0}{1} & \p{1}{0}\\ \cline{2-3}
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\textbf{Estrategias.} \Ja: B o T. \Jb: BB, BT, TB, TT (la primera letra es lo que hace si quiere y la segunda,
+si no quiere).
+
+\textbf{Pagos esperados}, por ejemplo en (B, BT): si \Jb quiere juega B y la celda es $(2,1)$; si no quiere
+juega T y la celda es $(0,2)$. Entonces $u_1=\tfrac12\cdot2+\tfrac12\cdot0=1$ y
+$u_2=\tfrac12\cdot1+\tfrac12\cdot2=\tfrac32$. Haciendo lo mismo en las ocho celdas:
+
+\begin{center}
+\begin{tabular}{r|c|c|c|c|}
+  \filtit{} & \col{BB} & \col{BT} & \col{TB} & \col{TT}\\ \cline{2-5}
+  \fila{B} & \pA{2}{\tfrac12} & \pE{1}{\tfrac32} & \pA{1}{0} & \p{0}{1}\\ \cline{2-5}
+  \fila{T} & \p{0}{\tfrac12} & \p{\tfrac12}{0} & \pB{\tfrac12}{\tfrac32} & \pA{1}{1}\\ \cline{2-5}
+\end{tabular}
+\end{center}
+\textbf{EBN: \{B, BT\}.} \Ja propone bachata; \Jb va a bachata si quiere encontrarla y a trap si no quiere.
+\end{ejemplo}
+
+\begin{parcial}
+El EBN se escribe diciendo qué hace \emph{cada tipo}, y se fundamenta tipo por tipo: ``Con B, al tipo que
+quiere le conviene B ($1>0$) y al que no quiere le conviene T ($2>0$). Contra BT, a \Ja le conviene B
+($1>\tfrac12$). Es un EBN.''
+\end{parcial}
+
+\begin{ojo}
+\begin{itemize}
+  \item Ponerle los tipos al jugador equivocado. No siempre es \Jb: es el que tiene información privada.
+  \item Darle 2 estrategias al que tiene tipos. Tiene una acción por tipo: con dos tipos y dos acciones son 4.
+  \item Promediar con la columna equivocada. En (B, BT), el tipo ``quiere'' juega B y el ``no quiere'' juega T.
+\end{itemize}
+\end{ojo}
+
+\subsection{Juegos de señales: equilibrio bayesiano perfecto (EBP)}
+\label{sec:senales}
+Es el tema más tomado del segundo parcial (ejercicio 3) y de los exámenes. \guia{9}
+
+\textbf{El esquema.} El \textbf{emisor} tiene tipos y mueve primero: manda un mensaje. El \textbf{receptor}
+ve el mensaje, pero no el tipo, y responde. El emisor puede usar el mensaje para revelar su tipo o para
+esconderlo.
+
+Un EBP tiene \textbf{tres piezas}:
+\begin{enumerate}
+  \item \textbf{Mensajes}: qué manda cada tipo del emisor.
+  \item \textbf{Respuestas}: qué hace el receptor después de cada mensaje, también del que nadie manda.
+  \item \textbf{Creencias}: qué probabilidad le asigna el receptor a cada tipo después de cada mensaje.
+\end{enumerate}
+Y tiene que cumplir tres condiciones: las creencias salen de Bayes cuando se puede; el receptor responde lo
+mejor dadas sus creencias; y ningún tipo de emisor gana mandando otro mensaje.
+
+Con dos tipos y dos mensajes hay \textbf{cuatro candidatos}:
+\begin{itemize}
+  \item dos \textbf{agrupadores} (pooling): los dos tipos mandan el mismo mensaje y el receptor no aprende
+        nada. Su creencia es la probabilidad inicial.
+  \item dos \textbf{separadores}: cada tipo manda un mensaje distinto y el receptor sabe el tipo. Sus creencias
+        son 1 y 0.
+\end{itemize}
+
+\begin{ejemplo}[Ejemplo del segundo parcial 2025: estudiantes y gobierno]
+Los estudiantes son Duros (0,7) o Blandos (0,3) y eligen Ocupar (O) o No ocupar (N). El gobierno ve si ocupan,
+pero no el tipo, y decide Aumentar (A) o Mantener (M) el presupuesto. Pagos: (\ja{Estudiantes},
+\jb{Gobierno}). $p$ es lo que cree el gobierno de que son Duros si ve una ocupación, y $q$ si no la ve.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small,
+  nodo/.style={circle, fill=#1, inner sep=1.6pt},
+  rama/.style={line width=0.7pt, color=gris},
+  lab/.style={font=\footnotesize\sffamily}]
+  % naturaleza y tipos
+  \node[nodo=tinta, label={[lab]left:Naturaleza}] (N) at (0,0) {};
+  \node[nodo=jA, label={[lab, text=jA]above:Duros}] (D) at (0,1.6) {};
+  \node[nodo=jA, label={[lab, text=jA]below:Blandos}] (B) at (0,-1.6) {};
+  \draw[rama] (N) -- node[lab, right]{0,7} (D);
+  \draw[rama] (N) -- node[lab, right]{0,3} (B);
+  % receptor
+  \node[nodo=jB] (GDO) at (-3.2,1.6) {};
+  \node[nodo=jB] (GBO) at (-3.2,-1.6) {};
+  \node[nodo=jB] (GDN) at (3.2,1.6) {};
+  \node[nodo=jB] (GBN) at (3.2,-1.6) {};
+  \draw[rama] (D) -- node[lab, above]{O} (GDO);
+  \draw[rama] (B) -- node[lab, below]{O} (GBO);
+  \draw[rama] (D) -- node[lab, above]{N} (GDN);
+  \draw[rama] (B) -- node[lab, below]{N} (GBN);
+  \draw[jB, dashed, line width=1pt] (GDO) -- node[lab, left, text=jB]{Gobierno} (GBO);
+  \draw[jB, dashed, line width=1pt] (GDN) -- node[lab, right, text=jB]{Gobierno} (GBN);
+  \node[lab, text=jB] at (-2.75,1.95) {$[p]$};
+  \node[lab, text=jB] at (-2.6,-1.95) {$[1-p]$};
+  \node[lab, text=jB] at (2.75,1.95) {$[q]$};
+  \node[lab, text=jB] at (2.6,-1.95) {$[1-q]$};
+  % hojas izquierda (tras O)
+  \draw[rama] (GDO) -- node[lab, above]{A} (-5.4,2.4) node[left]{\hoja{3}{2}};
+  \draw[rama] (GDO) -- node[lab, below]{M} (-5.4,0.8) node[left]{\hoja{1}{-1}};
+  \draw[rama] (GBO) -- node[lab, above]{A} (-5.4,-0.8) node[left]{\hoja{1}{-2}};
+  \draw[rama] (GBO) -- node[lab, below]{M} (-5.4,-2.4) node[left]{\hoja{0}{1}};
+  % hojas derecha (tras N)
+  \draw[rama] (GDN) -- node[lab, above]{A} (5.4,2.4) node[right]{\hoja{2}{1}};
+  \draw[rama] (GDN) -- node[lab, below]{M} (5.4,0.8) node[right]{\hoja{0}{0}};
+  \draw[rama] (GBN) -- node[lab, above]{A} (5.4,-0.8) node[right]{\hoja{2}{1}};
+  \draw[rama] (GBN) -- node[lab, below]{M} (5.4,-2.4) node[right]{\hoja{1}{0}};
+\end{tikzpicture}
+\end{center}
+
+\textbf{Paso 1: qué responde el gobierno según lo que cree.}
+\begin{itemize}
+  \item Tras N, Aumentar le da 1 con los dos tipos y Mantener le da 0. Aumenta siempre, crea lo que crea.
+  \item Tras O, Aumentar le da $2p-2(1-p)=4p-2$ y Mantener le da $-p+(1-p)=1-2p$. Aumenta si
+        $p\ge\tfrac12$ y mantiene si $p\le\tfrac12$.
+\end{itemize}
+
+\textbf{Paso 2: probar los cuatro candidatos} (mensaje de los Duros, mensaje de los Blandos).
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+\textbf{Candidato} & \textbf{Qué pasa} & \textbf{¿EBP?}\\ \midrule
+(O, N) separador & $p=1$, $q=0$. El gobierno aumenta tras O y tras N. Los Duros ganan 3 ocupando y 2 si no
+  ocupan: se quedan. Los Blandos ganan 2 sin ocupar y 1 ocupando: se quedan.
+  & \textcolor{verde}{\textbf{Sí}}\\ \midrule
+(N, O) separador & $p=0$, $q=1$. El gobierno mantiene tras O. Los Blandos ganan 0 ocupando y pasando a N
+  ganarían 2. & \textcolor{jB}{\textbf{No}}\\ \midrule
+(O, O) agrupador & $p=0{,}7$, así que el gobierno aumenta tras O. Los Blandos ganan 1 y pasando a N ganarían 2.
+  & \textcolor{jB}{\textbf{No}}\\ \midrule
+(N, N) agrupador & $q=0{,}7$ y el gobierno aumenta tras N: los dos ganan 2. Nadie ocupa, así que Bayes no
+  fija $p$ (daría $\tfrac00$) y la creencia es libre. Si el gobierno aumentara tras O, los Duros ocuparían
+  ($3>2$). Con $p\le\tfrac12$ el gobierno mantiene tras O, y ocupando los Duros ganarían 1 y los Blandos 0:
+  nadie se desvía. & \textcolor{verde}{\textbf{Sí}}\\ \bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Dos EBP:}
+\begin{itemize}
+  \item Separador: $\{(\text{O},\text{N}),\ (\text{A tras O},\ \text{A tras N});\ p=1,\ q=0\}$.
+  \item Agrupador en N: $\{(\text{N},\text{N}),\ (\text{M tras O},\ \text{A tras N});\ p\le\tfrac12,\
+        q=0{,}7\}$.
+\end{itemize}
+\end{ejemplo}
+
+\begin{parcial}[El protocolo de la clase para buscar EBP]
+\begin{enumerate}
+  \item Describí las estrategias de todos y las creencias del jugador desinformado a lo largo del juego.
+  \item Identificá las creencias razonables del receptor sobre el tipo del emisor después de cada mensaje
+        (por Bayes).
+  \item Identificá las mejores respuestas del receptor, dadas esas creencias.
+  \item Identificá las mejores respuestas de cada tipo del emisor.
+\end{enumerate}
+Si todo es consistente, el perfil y las creencias son un EBP. Se escribe con sus tres piezas.
+\end{parcial}
+
+\begin{ojo}
+\begin{itemize}
+  \item Calcular la respuesta del receptor con los pagos del emisor. El receptor mira el \textbf{segundo}
+        número.
+  \item Poner creencia 1 en un agrupador. Si los dos tipos mandan lo mismo, la creencia es la probabilidad
+        inicial (0,7 en el ejemplo).
+  \item Usar Bayes en un mensaje que nadie manda. Ahí la creencia es libre, y hay que decir qué valores
+        sostienen el equilibrio.
+  \item Revisar si se desvía un solo tipo. Hay que revisar los dos.
+  \item Dar el EBP sin las creencias, o sin la respuesta al mensaje que no se usa.
+\end{itemize}
+\end{ojo}
+
+\textbf{Semiseparador.} A veces un tipo mezcla: manda un mensaje con cierta probabilidad. Entonces las
+creencias salen de Bayes con esas probabilidades. Si $p$ es la probabilidad del tipo $t_1$ y cada tipo manda $m$
+con probabilidad $\sigma_1$ y $\sigma_2$:
+\[
+  \mu(t_1\mid m)=\frac{p\,\sigma_1}{p\,\sigma_1+(1-p)\,\sigma_2}.
+\]
+
+% =====================================================================
+%  6. EL PARCIAL Y EL EXAMEN
+% =====================================================================
+\seccion{Qué toman y cómo estudiar}
+\label{sec:estudiar}
+
+\subsection{Qué cae en cada prueba}
+Según los parciales y exámenes de 2022 a 2026 que están en \texttt{3 - Parciales y examenes}:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+\textbf{Ejercicio} & \textbf{Tema} & \textbf{En este resumen}\\ \midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{Primer parcial}}}\\
+Ej.~1 & Dominación, EIEED, racionalizables y Nash en puras (2023, 2024, 2026) & Sección \ref{sec:estaticos}\\
+Ej.~2 & Estrategias mixtas con historia de control (2023, 2024, 2026) & Sección \ref{sec:mixtas}\\
+Ej.~3 & Versión secuencial y retroinducción (2023, 2026) o modelizar una situación (2024) & Sección \ref{sec:dinamicos}\\ \midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{Segundo parcial}}}\\
+Ej.~1 & Retroinducción, forma normal y amenazas vacías (2022, 2025) o juego repetido (2024) & Secciones \ref{sec:dinamicos} y \ref{sec:repetidos}\\
+Ej.~2 & Bayesianos estáticos, EBN (2024, 2025) o señales (2022) & Sección \ref{sec:ebn}\\
+Ej.~3 & Señales, EBP (2022, 2024, 2025) & Sección \ref{sec:senales}\\ \midrule
+\multicolumn{3}{@{}l}{\textsf{\textbf{Examen}}}\\
+3 o 4 ej. & Mezcla todo: casi siempre Nash en puras, mixtas o retroinducción, subjuegos y señales & Todo\\ \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Plan de estudio}
+\begin{enumerate}
+  \item \textbf{Leé un tema de este resumen} hasta que puedas rehacer el ejemplo sin mirar.
+  \item \textbf{Mirá la diapositiva de la clase} del mismo tema (\texttt{1 - Clases (diapositivas)}):
+        \begin{itemize}
+          \item Clases 1 y 2: lo básico, dominación y racionalizables.
+          \item Clases 3 y 4: Nash y juegos clásicos.
+          \item Clase 5: Cournot y mixtas.
+          \item \texttt{TJuegos\_Diapo\_AF1}: juegos dinámicos y retroinducción.
+          \item \texttt{TJuegos\_Diapo\_AF3}: información imperfecta, subjuegos y repetidos.
+          \item \texttt{Juegos\_bayesianos} y \texttt{Receta equilibrios bayesianos perfectos}: información
+                incompleta.
+        \end{itemize}
+  \item \textbf{Leé el capítulo de la guía} (\texttt{guia.pdf}): la receta aplicada a un parcial real y los
+        errores de las pautas.
+  \item \textbf{Hacé ejercicios} de \texttt{2 - Ejercicios}, primero los que tienen solución.
+  \item \textbf{Hacé parciales viejos con reloj} y corregilos con la pauta. Los de 2022 a 2026 tienen casi
+        todos la pauta de respuesta.
+\end{enumerate}
+
+\clearpage
+\subsection{Antes de entregar}
+La pauta avisa que una respuesta sin fundamentación puede calificarse como insuficiente.
+\begin{itemize}
+  \item[$\square$] Escribí las convenciones: de quién es cada número y qué significa cada letra de una
+        estrategia.
+  \item[$\square$] Cada afirmación lleva su comparación con números: ``porque $4>0$''.
+  \item[$\square$] Usá los nombres de la letra (la agencia, Controlar), no solo J1 y J2.
+  \item[$\square$] Si piden ``todos'', revisá todo: los cuatro candidatos en señales, los dos tipos en
+        bayesianos, cada nodo en un árbol.
+  \item[$\square$] No confundas resultado (el camino) con equilibrio (el plan completo).
+  \item[$\square$] Terminá cada parte con una frase que conteste la pregunta tal como está escrita.
+\end{itemize}
+
+% =====================================================================
+%  7. GLOSARIO
+% =====================================================================
+\seccion{Glosario de siglas y términos}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Amenaza vacía & Lo que un jugador dice que haría en un nodo al que no se llega, pero que no le convendría
+  cumplir si llegara. También se le dice ``no creíble''.\\
+Conjunto de información & Los nodos que un jugador no puede distinguir. Se dibujan con línea punteada.\\
+Creencia & La probabilidad que el receptor le asigna a cada tipo del emisor después de ver un mensaje.\\
+DP & Dilema del prisionero.\\
+EBN & Equilibrio bayesiano de Nash: el equilibrio de Nash de un juego estático con tipos.\\
+EBP (PBE) & Equilibrio bayesiano perfecto: estrategias más creencias, en juegos de señales.\\
+EED & Equilibrio de estrategia dominante: lo que queda cuando la EIEED deja una sola celda.\\
+EIEED & Eliminación iterada de estrategias estrictamente dominadas.\\
+ENEM & Equilibrio de Nash en estrategias mixtas.\\
+ENEP & Equilibrio de Nash en estrategias puras.\\
+ENPS (EPS) & Equilibrio de Nash perfecto por subjuegos.\\
+Estrategia & En un juego dinámico, un plan completo: qué hacer en cada nodo propio. En un juego bayesiano,
+  qué hace cada tipo.\\
+Juego de etapa & El juego que se repite en un juego repetido.\\
+Mejor respuesta & La estrategia que más paga, dado lo que hace el otro.\\
+Naturaleza & El ``jugador'' que elige al azar el tipo de los demás.\\
+Óptimo de Pareto & Un resultado que no se puede mejorar para uno sin empeorar a otro. (F,~F) en el DP no lo es.\\
+Racionalizable & Estrategia que es mejor respuesta a algo que el otro podría hacer.\\
+Retroinducción & Inducción hacia atrás: resolver el árbol desde el final.\\
+Subjuego & Parte del árbol que empieza en un nodo solo, incluye todo lo que sigue y no corta conjuntos de
+  información.\\
+Tipo & Lo que un jugador sabe de sí mismo y el otro no (duro o blando, honesto o deshonesto).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}
